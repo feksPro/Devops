@@ -4,6 +4,14 @@ Travaux pratiques réalisés pendant ma formation DevOps. Chaque partie a son pr
 
 ## Sommaire
 
-| Partie | Sujet | Technologies |
-|---|---|---|
-| [01 — Vagrant et machines virtuelles](01-vagrant-vms/README.md) | VM décrites en code, multi-VM, déploiement de services | Vagrant, VirtualBox, Linux, Bash, Apache, MySQL, WordPress |
+| Partie | Sujet | Technologies | Statut |
+|---|---|---|---|
+| [01 — Vagrant et machines virtuelles](01-vagrant-vms/README.md) | VM décrites en code, multi-VM, déploiement de services | Vagrant, VirtualBox, Linux, Bash, Apache, MySQL, WordPress | Documentée |
+| [02 — VProfile](02-vprofile/README.md) | Application Java multi-tiers sur cinq VM | Vagrant, Nginx, Tomcat, Memcached, RabbitMQ, MariaDB, Maven | En cours |
+
+## Compétences travaillées
+
+- **Infrastructure as Code :** Vagrant, environnements multi-VM
+- **Linux :** CentOS Stream et Ubuntu, paquets, services, pare-feu
+- **Automatisation :** scripts Bash de provisionnement
+- **Services :** serveurs web et applicatifs, bases de données, cache, messagerie
