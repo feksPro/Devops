@@ -1,0 +1,29 @@
+# Multi-VM : WordPress reparti entre un serveur web et un serveur de base de donnees
+require "securerandom"
+
+WEB_IP = "192.168.33.20"
+DB_IP  = "192.168.33.21"
+
+# Mot de passe genere sur le poste hote au premier lancement (ignore par Git)
+secret = File.join(__dir__, ".db_password")
+File.write(secret, SecureRandom.hex(16)) unless File.exist?(secret)
+env = { "DBPASS" => File.read(secret).strip, "WEB_IP" => WEB_IP, "DB_IP" => DB_IP }
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"
+
+  # La base est definie en premier pour etre prete avant le serveur web
+  config.vm.define "db01" do |db|
+    db.vm.hostname = "db01"
+    db.vm.network "private_network", ip: DB_IP
+    db.vm.provider("virtualbox") { |vb| vb.memory = "1024" }
+    db.vm.provision "shell", path: "db.sh", env: env
+  end
+
+  config.vm.define "web01" do |web|
+    web.vm.hostname = "web01"
+    web.vm.network "private_network", ip: WEB_IP
+    web.vm.provider("virtualbox") { |vb| vb.memory = "1024" }
+    web.vm.provision "shell", path: "web.sh", env: env
+  end
+end

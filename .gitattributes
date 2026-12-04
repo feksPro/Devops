@@ -1,0 +1,2 @@
+# Les scripts executes dans les VM Linux gardent des fins de ligne LF
+*.sh text eol=lf
