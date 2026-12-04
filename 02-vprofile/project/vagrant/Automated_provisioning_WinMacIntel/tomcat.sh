@@ -7,7 +7,7 @@ wget $TOMURL -O tomcatbin.tar.gz
 EXTOUT=`tar xzvf tomcatbin.tar.gz`
 TOMDIR=`echo $EXTOUT | cut -d '/' -f1`
 useradd --shell /sbin/nologin tomcat
-rsync -avzh /tmp/$TOMDIR/ /usr/local/tomcat/
+rsync -avzh --exclude=/webapps/ROOT /tmp/$TOMDIR/ /usr/local/tomcat/
 chown -R tomcat.tomcat /usr/local/tomcat
 
 rm -rf /etc/systemd/system/tomcat.service
@@ -48,13 +48,13 @@ systemctl start tomcat
 systemctl enable tomcat
 cd /tmp/
 wget https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.zip
-unzip apache-maven-3.9.9-bin.zip
+unzip -oq apache-maven-3.9.9-bin.zip
 cp -r apache-maven-3.9.9 /usr/local/maven3.9
 export MAVEN_OPTS="-Xmx512m"
 
-git clone -b local https://github.com/hkhcoder/vprofile-project.git
-cd vprofile-project
-/usr/local/maven3.9/bin/mvn install
+# Build a partir des sources locales copiees par Vagrant ; Tomcat n'est pas touche si le build echoue
+cd /tmp/vprofile-src
+/usr/local/maven3.9/bin/mvn clean install || exit 1
 systemctl stop tomcat
 sleep 20
 rm -rf /usr/local/tomcat/webapps/ROOT*

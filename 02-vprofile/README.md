@@ -69,7 +69,15 @@ vagrant halt
 vagrant destroy -f
 ```
 
-> Pendant le provisionnement, `app01` et `db01` clonent le code depuis le dépôt d'origine sur GitHub, et non depuis `project/`. Une modification locale des sources Java n'est donc pas déployée par ces scripts.
+### Déployer ses modifications
+
+Vagrant copie les sources de `project/` dans les VM : `app01` compile le code local avec Maven, et `db01` importe le dump SQL local. Après une modification du code Java :
+
+```bash
+vagrant provision app01
+```
+
+Si le build échoue, la version déjà déployée reste en place. Le dump SQL n'est importé qu'à la création de `db01` : pour le réimporter, recréez la VM avec `vagrant destroy -f db01` puis `vagrant up db01`.
 
 > Les identifiants présents dans le projet sont des valeurs de démonstration, à ne jamais réutiliser hors de ce laboratoire.
 
@@ -85,6 +93,10 @@ Une variante à installer à la main est fournie dans `project/vagrant/Manual_pr
 | Services | Memcached, RabbitMQ, Elasticsearch (non provisionné par Vagrant) |
 
 Le projet source contient aussi un `Jenkinsfile` (build, tests, analyse SonarQube, publication sur Nexus) et des playbooks Ansible de déploiement. Ils ne font pas partie de l'environnement local décrit ici.
+
+## Crédits et licence
+
+L'application et les scripts d'origine appartiennent à leurs auteurs : voir [NOTICE.md](NOTICE.md).
 
 ## Compétences visées
 
