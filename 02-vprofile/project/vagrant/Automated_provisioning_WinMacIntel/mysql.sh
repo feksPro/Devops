@@ -1,5 +1,6 @@
 #!/bin/bash
 DATABASE_PASS='admin123'
+APP_IP="$1"
 sudo yum update -y
 sudo yum install epel-release -y
 sudo yum install git zip unzip -y
@@ -15,20 +16,16 @@ sudo mysql -u root -p"$DATABASE_PASS" -e "DELETE FROM mysql.user WHERE User='roo
 sudo mysql -u root -p"$DATABASE_PASS" -e "DELETE FROM mysql.user WHERE User=''"
 sudo mysql -u root -p"$DATABASE_PASS" -e "DELETE FROM mysql.db WHERE Db='test' OR Db='test\_%'"
 sudo mysql -u root -p"$DATABASE_PASS" -e "FLUSH PRIVILEGES"
-sudo mysql -u root -p"$DATABASE_PASS" -e "create database accounts"
+sudo mysql -u root -p"$DATABASE_PASS" -e "CREATE DATABASE IF NOT EXISTS accounts"
 sudo mysql -u root -p"$DATABASE_PASS" -e "grant all privileges on accounts.* TO 'admin'@'localhost' identified by 'admin123'"
-sudo mysql -u root -p"$DATABASE_PASS" -e "grant all privileges on accounts.* TO 'admin'@'%' identified by 'admin123'"
-sudo mysql -u root -p"$DATABASE_PASS" accounts < /tmp/db_backup.sql
+# Le compte applicatif n'est utilisable que depuis app01
+sudo mysql -u root -p"$DATABASE_PASS" -e "grant all privileges on accounts.* TO 'admin'@'${APP_IP}' identified by 'admin123'"
+sudo mysql -u root -p"$DATABASE_PASS" -e "DROP USER IF EXISTS 'admin'@'%'"
+# Import seulement si la base est vide, pour ne pas ecraser des donnees existantes
+if [ -z "$(sudo mysql -u root -p"$DATABASE_PASS" -N -e 'SHOW TABLES' accounts)" ]; then
+  sudo mysql -u root -p"$DATABASE_PASS" accounts < /tmp/db_backup.sql
+fi
 sudo mysql -u root -p"$DATABASE_PASS" -e "FLUSH PRIVILEGES"
 
 # Restart mariadb-server
-sudo systemctl restart mariadb
-
-
-#starting the firewall and allowing the mariadb to access from port no. 3306
-sudo systemctl start firewalld
-sudo systemctl enable firewalld
-sudo firewall-cmd --get-active-zones
-sudo firewall-cmd --zone=public --add-port=3306/tcp --permanent
-sudo firewall-cmd --reload
 sudo systemctl restart mariadb

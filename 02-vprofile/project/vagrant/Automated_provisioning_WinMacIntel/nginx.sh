@@ -24,7 +24,7 @@ EOT
 
 mv vproapp /etc/nginx/sites-available/vproapp
 rm -rf /etc/nginx/sites-enabled/default
-ln -s /etc/nginx/sites-available/vproapp /etc/nginx/sites-enabled/vproapp
+ln -sfn /etc/nginx/sites-available/vproapp /etc/nginx/sites-enabled/vproapp
 
 #starting nginx service and firewall
 systemctl start nginx

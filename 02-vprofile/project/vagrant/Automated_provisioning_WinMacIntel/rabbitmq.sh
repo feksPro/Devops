@@ -6,13 +6,12 @@ cd /tmp/
 dnf -y install centos-release-rabbitmq-38
  dnf --enablerepo=centos-rabbitmq-38 -y install rabbitmq-server
  systemctl enable --now rabbitmq-server
- firewall-cmd --add-port=5672/tcp
- firewall-cmd --runtime-to-permanent
 sudo systemctl start rabbitmq-server
 sudo systemctl enable rabbitmq-server
 sudo systemctl status rabbitmq-server
-sudo sh -c 'echo "[{rabbit, [{loopback_users, []}]}]." > /etc/rabbitmq/rabbitmq.config'
-sudo rabbitmqctl add_user test test
-sudo rabbitmqctl set_user_tags test administrator
+# guest reste limite a localhost ; le compte applicatif n'est pas administrateur
+rm -f /etc/rabbitmq/rabbitmq.config
+rabbitmqctl -q list_users | awk '{print $1}' | grep -qx test || sudo rabbitmqctl add_user test test
+sudo rabbitmqctl set_user_tags test
 rabbitmqctl set_permissions -p / test ".*" ".*" ".*"
 sudo systemctl restart rabbitmq-server
