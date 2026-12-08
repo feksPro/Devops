@@ -147,6 +147,59 @@ timeout 3 bash -c '</dev/tcp/192.168.56.14/11211' && echo "ouvert" || echo "bloq
 
 Résultat attendu : « ouvert » depuis `app01`, « bloqué » depuis les autres VM.
 
+### Commandes réseau par VM (installation manuelle)
+
+À exécuter en `root`, après l'installation du service, pour reconstituer la configuration.
+
+**Pare-feu de `db01`, `mc01`, `rmq01` et `app01`.** Définir les deux variables selon la VM, puis lancer le même bloc :
+
+| VM | `SOURCE` | `PORT` |
+| --- | --- | --- |
+| `db01` | 192.168.56.12 | 3306 |
+| `mc01` | 192.168.56.12 | 11211 |
+| `rmq01` | 192.168.56.12 | 5672 |
+| `app01` | 192.168.56.11 | 8080 |
+
+```bash
+SOURCE=192.168.56.12 ; PORT=3306      # exemple pour db01
+
+systemctl enable --now firewalld
+firewall-cmd --permanent --add-rich-rule="rule family=\"ipv4\" source address=\"$SOURCE\" port port=\"$PORT\" protocol=\"tcp\" accept"
+firewall-cmd --permanent --remove-port=$PORT/tcp
+firewall-cmd --reload
+firewall-cmd --list-all
+```
+
+**Adresse d'écoute de `mc01` :**
+
+```bash
+sed -i 's/^OPTIONS=.*/OPTIONS="-l 192.168.56.14 -U 0"/' /etc/sysconfig/memcached
+mkdir -p /etc/systemd/system/memcached.service.d
+printf '[Unit]
+Wants=network-online.target
+After=network-online.target
+' > /etc/systemd/system/memcached.service.d/override.conf
+systemctl daemon-reload
+systemctl restart memcached
+ss -tulpn | grep memcached
+```
+
+**Corriger une règle ajoutée par erreur** (la reprendre à l'identique) :
+
+```bash
+firewall-cmd --permanent --remove-rich-rule='rule family="ipv4" source address="192.168.56.12" port port="11211" protocol="tcp" accept'
+firewall-cmd --reload
+```
+
+**Vérifier les noms et les accès :**
+
+```bash
+getent hosts app01 db01 mc01 rmq01
+timeout 3 bash -c '</dev/tcp/192.168.56.15/3306' && echo "ouvert" || echo "bloqué"
+```
+
+`web01` est le point d'entrée : aucune règle de filtrage n'y a été ajoutée.
+
 ### Dans le provisionnement automatisé
 
 | Script | Durcissement |
