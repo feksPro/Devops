@@ -223,7 +223,7 @@ dig -x 216.198.79.1               # recherche inverse : d'une adresse vers un no
 
 **Utilité :** vérifier qu'un nom pointe vers la bonne adresse, par exemple après un déploiement.
 
-`nslookup` et `dig` interrogent le DNS et **ignorent `/etc/hosts`**. Pour tester une entrée de ce fichier, utiliser `getent` ou `ping`.
+`nslookup` et `dig` interrogent un serveur DNS sans lire eux-mêmes `/etc/hosts`. Attention sur Ubuntu : le relais local `systemd-resolved` (`127.0.0.53`) lit ce fichier, donc `nslookup` peut quand même afficher son contenu. En interrogeant un autre serveur (`nslookup serveur 8.8.8.8`), l'entrée locale n'apparaît pas. Pour tester ce que le système utilise réellement : `getent hosts`.
 
 **Lire un résultat** (extrait obtenu sur `web01`) :
 

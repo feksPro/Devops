@@ -1,0 +1,54 @@
+# Lab reseau : client -- routeur -- serveur, sur deux reseaux prives.
+# ATTENTION : les scenarios de panne sont decrits plus bas. Ne les lis pas avant d'avoir cherche.
+
+BASE = <<~'SHELL'
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -q
+  apt-get install -y -q net-tools dnsutils whois curl nmap mtr-tiny traceroute telnet tcpdump
+SHELL
+
+# Chaque panne ne s'applique qu'a la VM concernee
+PANNES = {
+  "panne1" => ["serveur", "sed -i 's/listen 80 default_server;/listen 127.0.0.1:80 default_server;/; /listen \\[::\\]:80/d' /etc/nginx/sites-available/default; systemctl restart nginx"],
+  "panne2" => ["routeur", "sysctl -qw net.ipv4.ip_forward=0"],
+  "panne3" => ["client",  "sed -i '/[[:space:]]serveur$/d' /etc/hosts; sed -i '1i 192.168.61.99 serveur' /etc/hosts"],
+  "panne4" => ["serveur", "iptables -I INPUT -p tcp --dport 80 -j DROP"],
+  "panne5" => ["serveur", "systemctl stop nginx"],
+}
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.vm.boot_timeout = 600
+  # Le lab gere lui-meme /etc/hosts : c'est un exercice
+  config.hostmanager.enabled = false if Vagrant.has_plugin?("vagrant-hostmanager")
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.memory = 768
+    vb.cpus = 1
+  end
+
+  config.vm.define "serveur" do |m|
+    m.vm.hostname = "serveur"
+    m.vm.network "private_network", ip: "192.168.61.10"
+    m.vm.provision "base", type: "shell", inline: BASE + "apt-get install -y -q nginx\n"
+  end
+
+  config.vm.define "routeur" do |m|
+    m.vm.hostname = "routeur"
+    m.vm.network "private_network", ip: "192.168.60.254"
+    m.vm.network "private_network", ip: "192.168.61.254"
+    m.vm.provision "base", type: "shell", inline: BASE
+  end
+
+  config.vm.define "client" do |m|
+    m.vm.hostname = "client"
+    m.vm.network "private_network", ip: "192.168.60.10"
+    m.vm.provision "base", type: "shell", inline: BASE
+  end
+
+  PANNES.each do |nom, (cible, commande)|
+    config.vm.provision nom, type: "shell", run: "never",
+      inline: "if [ \"$(hostname)\" = \"#{cible}\" ]; then #{commande}; fi"
+  end
+end
