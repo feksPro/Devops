@@ -115,3 +115,28 @@ Les sites sont ensuite accessibles depuis le poste hôte :
 ## Problème corrigé
 
 Le provisioning de la VM `centos` lançait `apt-get`, le gestionnaire de paquets d'Ubuntu. CentOS utilise `dnf` : les commandes ont été remplacées et Apache est maintenant activé avec `systemctl enable --now httpd`.
+
+## Dépannage : VM qui gèlent au démarrage sous Windows 11
+
+**Symptôme :** `vagrant up` finit en `Timed out while waiting for the machine to boot`. La console de la VM s'arrête après environ 15 à 20 secondes de démarrage du noyau, de façon intermittente.
+
+**Indice :** le journal `VBox.log` contient `VT-x is not available` et `fall back to NEM`, alors que la virtualisation est activée dans le BIOS. L'hyperviseur de Windows occupe VT-x et VirtualBox passe par lui.
+
+**Diagnostic :**
+
+```powershell
+(Get-CimInstance Win32_ComputerSystem).HypervisorPresent                 # True : hyperviseur actif
+(Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control).SystemStartOptions
+```
+
+**Solution appliquée** (PowerShell administrateur) :
+
+1. créer une entrée de démarrage dédiée, « DevOps Mode » : `bcdedit /copy '{current}' /d "DevOps Mode"` ;
+2. sur cette entrée : `bcdedit /set '{identifiant}' hypervisorlaunchtype off` et `vsmlaunchtype off` ;
+3. désactiver l'intégrité de la mémoire ;
+4. la sécurité virtualisée restant imposée par le Registre, après sauvegarde de la clé : `EnableVirtualizationBasedSecurity` à `0` sous `HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard`, et `Enabled` à `0` sous `Scenarios\WindowsHello` ;
+5. redémarrer sur « DevOps Mode » : `HypervisorPresent` doit valoir `False`.
+
+**Contrepartie :** les réglages des étapes 3 et 4 valent pour toutes les entrées de démarrage et réduisent la sécurité du poste. WSL2 et Docker Desktop ne fonctionnent pas dans « DevOps Mode ».
+
+**Retour en arrière :** importer la sauvegarde du Registre (`reg import`), réactiver l'intégrité de la mémoire et redémarrer.
