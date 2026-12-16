@@ -3,3 +3,4 @@
 
 # Code applicatif repris d'un projet tiers (voir 02-vprofile/NOTICE.md) : exclu des statistiques de langages GitHub
 02-vprofile/project/src/** linguist-vendored
+04-containers/emartapp/** linguist-vendored

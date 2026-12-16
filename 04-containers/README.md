@@ -2,7 +2,7 @@
 
 Comprendre ce qu'est un conteneur, ce qui le distingue d'une machine virtuelle, puis manipuler des images et des conteneurs avec Docker.
 
-> **Statut :** pratique en cours.
+> **Statut :** VProfile et une application microservices déployées.
 
 ## Qu'est-ce qu'un conteneur ?
 
@@ -147,6 +147,90 @@ docker system prune -a                 # supprime conteneurs arrêtés, réseaux
 - Ne publier que le port 80 : les services communiquent déjà entre eux sur le réseau de Compose.
 - Sortir les mots de passe du fichier (fichier `.env` non versionné).
 - Fixer les versions des images au lieu de `latest`.
+
+## Microservices
+
+### Monolithe ou microservices ?
+
+Une application **monolithique** regroupe toutes ses fonctions dans un seul programme, construit et déployé en une fois.
+
+Une application en **microservices** est découpée en petits services indépendants. Chacun a une responsabilité, peut être déployé seul et communique avec les autres par le réseau (API HTTP, file de messages).
+
+Exemple d'une boutique en ligne :
+
+```
+   Monolithe                          Microservices
+
+┌────────────────┐            Passerelle d'API (point d'entrée)
+│ Comptes        │              │          │            │
+│ Catalogue      │           Comptes   Catalogue    Commandes ── Paiement
+│ Commandes      │              │          │            │
+│ Paiement       │            base        base         base
+└───────┬────────┘
+   une base de données
+```
+
+| Critère | Monolithe | Microservices |
+| --- | --- | --- |
+| Déploiement | toute l'application à chaque changement | un service à la fois |
+| Montée en charge | on duplique tout | on duplique le service chargé |
+| Panne | peut arrêter toute l'application | peut rester limitée à un service, si c'est prévu |
+| Technologies | en général une seule pile | un choix possible par service |
+| Données | une base commune | idéalement une base par service |
+| Équipes | travaillent sur le même code | une équipe par service |
+| Complexité | simple à développer et à déployer | réseau, supervision et débogage plus difficiles |
+
+### Lequel choisir ?
+
+- **Monolithe :** petite équipe, nouveau projet, besoins encore flous. C'est souvent le bon point de départ.
+- **Microservices :** application grande, plusieurs équipes, parties à faire évoluer ou monter en charge séparément.
+
+Les microservices ne sont pas « meilleurs » : ils échangent la simplicité contre l'indépendance.
+
+**Et VProfile ?** Il tourne sur cinq serveurs, mais l'application Java reste **un monolithe** (un seul fichier WAR). Nginx, la base, le cache et la file de messages sont des services autour d'elle. Plusieurs conteneurs ne font pas des microservices.
+
+### Ce que le DevOps apporte
+
+| Besoin | Outils courants |
+| --- | --- |
+| Emballer chaque service | Docker |
+| Lancer l'ensemble en local | Docker Compose |
+| Orchestrer en production | Kubernetes |
+| Livrer chaque service séparément | pipelines CI/CD (Jenkins, GitHub Actions) |
+| Comprendre ce qui se passe | journaux centralisés, métriques, traces |
+
+### Déploiement pratique : emartapp
+
+Une boutique en ligne découpée en services, lancée avec Docker Compose. Code dans [`emartapp/`](emartapp/), repris d'un projet pédagogique (voir [NOTICE.md](NOTICE.md)).
+
+| Service | Technologie | Port | Rôle |
+| --- | --- | --- | --- |
+| `nginx` | Nginx | 80 | point d'entrée, répartit selon l'adresse (`/`, `/api`, `/webapi`) |
+| `client` | Angular | 4200 | interface web |
+| `api` | Node.js | 5000 | API principale |
+| `webapi` | Java 8, Spring Boot | 9000 | API des livres |
+| `emongo` | MongoDB | 27017 | base de `api` |
+| `emartdb` | MySQL | 3306 | base de `webapi` |
+
+Chaque API a sa propre base et son propre `Dockerfile` : on peut reconstruire un service sans toucher aux autres.
+
+```bash
+cd /vagrant/emartapp
+docker compose build             # construit les images (client, api, webapi)
+docker compose up -d
+docker compose ps
+docker compose build webapi      # reconstruire un seul service
+```
+
+L'application se consulte sur <http://192.168.56.82>.
+
+#### Problèmes rencontrés avec `webapi`
+
+| Erreur | Cause | Solution |
+| --- | --- | --- |
+| `load metadata for openjdk:8` | l'image n'est plus disponible | `maven:3.9-eclipse-temurin-8` pour construire, `eclipse-temurin:8-jre` pour exécuter |
+| `Could not find or load main class ... Launcher` | Maven installé une seconde fois par-dessus celui de l'image | supprimer `apt install maven` |
+| `there is no POM in this directory` | `mvn` lancé avant la copie du code | placer `COPY` avant `RUN mvn` |
 
 ## Questions pour se tester
 
