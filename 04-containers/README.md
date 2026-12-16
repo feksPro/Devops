@@ -111,6 +111,43 @@ docker run -d --name site -p 9081:80 testimg
 
 **À retenir :** un conteneur utilise le noyau de son hôte, et il vaut mieux éviter `latest`.
 
+## VProfile avec Docker Compose
+
+L'application de la [partie 02](../02-vprofile/README.md), redéployée avec des conteneurs à la place des cinq VM. Le fichier [`docker-compose.yaml`](docker-compose.yaml) vient du projet pédagogique [devopshydclub/vprofile-project](https://github.com/devopshydclub/vprofile-project) (branche `docker`).
+
+| Service | Image | Port publié | Rôle |
+| --- | --- | --- | --- |
+| `vproweb` | `vprocontainers/vprofileweb` | 80 | Nginx |
+| `vproapp` | `vprocontainers/vprofileapp` | 8080 | Tomcat et l'application |
+| `vprodb` | `vprocontainers/vprofiledb` | 3306 | base de données |
+| `vprocache01` | `memcached` | 11211 | cache |
+| `vpromq01` | `rabbitmq` | 15672 | file de messages |
+
+Les données de la base et les applications Tomcat sont gardées dans des **volumes**.
+
+```bash
+cd /vagrant                 # dossier partagé contenant docker-compose.yaml
+docker compose up -d        # télécharge les images et démarre tout
+docker compose ps           # état des services
+docker compose down         # arrête et supprime les conteneurs (les volumes restent)
+```
+
+L'application se consulte sur <http://192.168.56.82>.
+
+### Nettoyage
+
+```bash
+docker stop <nom> && docker rm <nom>   # arrêter puis supprimer un conteneur
+docker rmi <id_image>                  # supprimer une image (aucun conteneur ne doit l'utiliser)
+docker system prune -a                 # supprime conteneurs arrêtés, réseaux et images inutilisés
+```
+
+### À améliorer
+
+- Ne publier que le port 80 : les services communiquent déjà entre eux sur le réseau de Compose.
+- Sortir les mots de passe du fichier (fichier `.env` non versionné).
+- Fixer les versions des images au lieu de `latest`.
+
 ## Questions pour se tester
 
 1. Quelle différence entre une image et un conteneur ?
